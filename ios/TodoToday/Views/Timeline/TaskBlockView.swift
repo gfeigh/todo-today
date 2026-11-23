@@ -86,8 +86,8 @@ struct TaskBlockView: View {
         .accessibilityLabel("\(task.name), \(range)\(task.done ? ", done" : "")")
         .accessibilityHint("Double-tap for options.")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: "Move 15 minutes later") { onNudge(.move, Schedule.step) }
-        .accessibilityAction(named: "Move 15 minutes earlier") { onNudge(.move, -Schedule.step) }
+//        .accessibilityAction(named: "Move 15 minutes later") { onNudge(.move, Schedule.step) }
+//        .accessibilityAction(named: "Move 15 minutes earlier") { onNudge(.move, -Schedule.step) }
         .accessibilityAction(named: "Make 15 minutes longer") { onNudge(.end, Schedule.step) }
         .accessibilityAction(named: "Make 15 minutes shorter") { onNudge(.end, -Schedule.step) }
     }
