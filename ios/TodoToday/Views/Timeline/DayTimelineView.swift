@@ -177,6 +177,7 @@ struct DayTimelineView: View {
                     onDragChanged: { mode, startX, currentX in dragChanged(task, mode: mode, startX: startX, currentX: currentX) },
                     onDragEnded: dragEnded,
                     onTap: { selectedTask = task },
+                    onDelete: { withAnimation(.easeOut(duration: 0.2)) { store.remove(task.id) } },
                     onNudge: { mode, minutes in nudge(task, mode: mode, minutes: minutes) }
                 )
                 .frame(width: width, height: laneHeight - 24)

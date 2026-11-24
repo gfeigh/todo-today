@@ -35,13 +35,26 @@ struct DraftSummaryView: View {
                 }
 
                 if store.tasks.contains(where: \.isSample) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 12) {
                         Text("Blocks marked SAMPLE are there to try dragging.")
+                            .font(.footnote)
                             .foregroundStyle(Theme.muted)
-                        Button("Clear samples") { store.clearSamples() }
-                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Button {
+                            withAnimation(.easeOut(duration: 0.2)) { store.clearSamples() }
+                        } label: {
+                            Label("Clear samples", systemImage: "trash")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(Theme.onPurple)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 36)
+                                .background(Theme.purple, in: Capsule())
+                                .fixedSize()
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .font(.footnote)
+                    .padding(12)
+                    .background(Theme.purpleSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
             }
         }

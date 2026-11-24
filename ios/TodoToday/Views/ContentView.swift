@@ -29,6 +29,7 @@ struct ContentView: View {
         .frame(maxWidth: 1100)
         .frame(maxWidth: .infinity)
         .background(Theme.bg.ignoresSafeArea())
+        .background(KeyboardDismissOnTap())
         .foregroundStyle(Theme.ink)
         .tint(Theme.purple)
         .overlay(alignment: .top) {

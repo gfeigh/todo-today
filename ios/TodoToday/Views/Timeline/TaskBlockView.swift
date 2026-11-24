@@ -4,6 +4,7 @@ import SwiftUI
 /// - Press and hold, then drag: move it.
 /// - Drag the grip on either edge: change its length.
 /// - Tap: options (mark done, delete).
+/// - Tap the x in the top-right corner: delete.
 /// Positions are reported in the timeline's viewport coordinates; the
 /// timeline turns them into 15-minute steps.
 struct TaskBlockView: View {
@@ -18,6 +19,7 @@ struct TaskBlockView: View {
     let onDragChanged: (_ mode: DragMode, _ startX: CGFloat, _ currentX: CGFloat) -> Void
     let onDragEnded: () -> Void
     let onTap: () -> Void
+    let onDelete: () -> Void
     let onNudge: (_ mode: DragMode, _ minutes: Int) -> Void
 
     // These reset automatically when a gesture ends or is cancelled.
@@ -41,9 +43,10 @@ struct TaskBlockView: View {
         return Theme.onPurple
     }
 
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 
+    /// The block itself: labels, fill and borders, before gestures and overlays.
+    private var label: some View {
         VStack(alignment: .leading, spacing: 2) {
             if task.isSample && !isCompact {
                 Text("SAMPLE")
@@ -72,10 +75,15 @@ struct TaskBlockView: View {
         .overlay {
             if isBlocked { shape.strokeBorder(Theme.danger, lineWidth: 3) }
         }
+    }
+
+    var body: some View {
+        label
         .contentShape(shape)
         .gesture(moveGesture.exclusively(before: TapGesture().onEnded { onTap() }))
         .overlay(alignment: .leading) { resizeGrip(.start, state: $isResizingStart) }
         .overlay(alignment: .trailing) { resizeGrip(.end, state: $isResizingEnd) }
+        .overlay(alignment: .topTrailing) { deleteButton }
         .scaleEffect(isLifted ? 1.04 : 1)
         .shadow(color: Theme.purpleStrong.opacity(isLifted ? 0.45 : 0), radius: isLifted ? 12 : 0, y: isLifted ? 6 : 0)
         .animation(.spring(duration: 0.2), value: isLifted)
@@ -88,6 +96,7 @@ struct TaskBlockView: View {
         .accessibilityAddTraits(.isButton)
 //        .accessibilityAction(named: "Move 15 minutes later") { onNudge(.move, Schedule.step) }
 //        .accessibilityAction(named: "Move 15 minutes earlier") { onNudge(.move, -Schedule.step) }
+        .accessibilityAction(named: "Delete task") { onDelete() }
         .accessibilityAction(named: "Make 15 minutes longer") { onNudge(.end, Schedule.step) }
         .accessibilityAction(named: "Make 15 minutes shorter") { onNudge(.end, -Schedule.step) }
     }
@@ -104,6 +113,25 @@ struct TaskBlockView: View {
                     onDragChanged(.move, drag.startLocation.x, drag.location.x)
                 }
             }
+    }
+
+    /// Small x in the top-right corner. Sits above the resize grip so a tap
+    /// here deletes instead of starting a resize.
+    private var deleteButton: some View {
+        Button(action: onDelete) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .heavy))
+                .foregroundStyle(foreground)
+                .frame(width: 18, height: 18)
+                .background(foreground.opacity(0.18), in: Circle())
+                .frame(width: 30, height: 30) // larger tap target
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, -2)
+        .padding(.trailing, -2)
+        .opacity(isInteracting ? 0 : 1)
+        .accessibilityHidden(true) // exposed as a "Delete task" action on the block instead
     }
 
     private func resizeGrip(_ mode: DragMode, state: GestureState<Bool>) -> some View {
