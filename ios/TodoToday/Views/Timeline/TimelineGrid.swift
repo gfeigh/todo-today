@@ -1,34 +1,45 @@
 import SwiftUI
 
 /// The background of the timeline: hour labels, hour lines and faint quarter-hour lines.
+/// Midnight is labelled with the day ("Thu 4") so it's clear where tomorrow begins.
 struct TimelineGrid: View {
+    let window: Schedule.Window
     let hourWidth: CGFloat
     let rulerHeight: CGFloat
+
+    private var hours: [Int] {
+        Array(stride(from: window.lower, to: window.upper, by: 60))
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Canvas { context, size in
                 let quarter = hourWidth / 4
-                for i in 0...(24 * 4) {
+                let quarters = (window.upper - window.lower) / Schedule.step
+                for i in 0...quarters {
                     let x = CGFloat(i) * quarter + 0.5
                     let isHour = i % 4 == 0
+                    let isMidnight = isHour && TimeFormat.isMidnight(window.lower + i * Schedule.step)
                     var line = Path()
                     line.move(to: CGPoint(x: x, y: isHour ? 0 : rulerHeight))
                     line.addLine(to: CGPoint(x: x, y: size.height))
-                    context.stroke(line, with: .color(isHour ? Theme.lineStrong : Theme.line), lineWidth: 1)
+                    let color = isMidnight ? Theme.purple.opacity(0.5)
+                        : isHour ? Theme.lineStrong : Theme.lineStrong.opacity(0.45)
+                    context.stroke(line, with: .color(color), lineWidth: isMidnight ? 2 : 1)
                 }
                 var baseline = Path()
                 baseline.move(to: CGPoint(x: 0, y: rulerHeight))
                 baseline.addLine(to: CGPoint(x: size.width, y: rulerHeight))
-                context.stroke(baseline, with: .color(Theme.line), lineWidth: 1)
+                context.stroke(baseline, with: .color(Theme.lineStrong), lineWidth: 1)
             }
 
-            ForEach(0..<24, id: \.self) { hour in
-                Text(TimeFormat.time(hour * 60))
-                    .font(Theme.mono(11))
-                    .foregroundStyle(Theme.muted)
+            ForEach(hours, id: \.self) { minutes in
+                let isMidnight = TimeFormat.isMidnight(minutes)
+                Text(isMidnight ? TimeFormat.shortDay(minutes) : TimeFormat.time(minutes))
+                    .font(Theme.mono(11, weight: isMidnight ? .bold : .medium))
+                    .foregroundStyle(isMidnight ? Theme.purple : Theme.muted)
                     .fixedSize()
-                    .offset(x: CGFloat(hour) * hourWidth + 6, y: 7)
+                    .offset(x: CGFloat(minutes - window.lower) / 60 * hourWidth + 6, y: 9)
             }
         }
         .accessibilityHidden(true)
@@ -38,11 +49,10 @@ struct TimelineGrid: View {
 /// The orange line marking the current time.
 struct NowLine: View {
     let minutes: Double
-    let hourWidth: CGFloat
+    let x: CGFloat
     let height: CGFloat
 
     var body: some View {
-        let x = CGFloat(minutes / 60) * hourWidth
         ZStack(alignment: .topLeading) {
             Rectangle()
                 .fill(Theme.orange)
@@ -55,7 +65,7 @@ struct NowLine: View {
                 .padding(.vertical, 1)
                 .background(Theme.orange, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .fixedSize()
-                .offset(x: x + 5, y: 5)
+                .offset(x: x + 5, y: 7)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

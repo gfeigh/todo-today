@@ -22,7 +22,9 @@ The SwiftUI version of Todo Today, for iPhone and iPad (iOS 18 or later).
 - **Plan my Day!** asks for notification permission and turns the timeline into a checklist.
 - **Notifications** are scheduled with iOS, so they arrive at each task's start even when
   the app is closed.
-- **At midnight** the timeline clears for a new day.
+- **The timeline** covers the next 24 hours, plus the last 12 so overdue tasks stay in view.
+  Tasks can be scheduled any time in that window, including past midnight.
+- **Tasks are removed** 12 hours after they end, done or not. This is checked when the app opens.
 
 ## How the code is organised
 
@@ -34,10 +36,10 @@ ios/
     │   └── TodoTodayApp.swift       Entry point; creates the store and notification scheduler
     ├── Model/
     │   ├── TodoTask.swift           A task: name, start, duration, done
-    │   └── DayStore.swift           Today's tasks, saving, and the midnight reset
+    │   └── DayStore.swift           The tasks, saving, and removing expired tasks
     ├── Logic/                       Plain Swift, no UI
     │   ├── Schedule.swift           Overlap checks, finding free slots, drag rules
-    │   └── TimeFormat.swift         Minutes-since-midnight helpers and labels
+    │   └── TimeFormat.swift         Time helpers (minutes since 1970) and labels
     ├── Services/
     │   └── NotificationScheduler.swift   Schedules an alert for each task start
     ├── Theme/
@@ -48,9 +50,10 @@ ios/
     │   ├── TaskInput/               "What are you putting off?" field
     │   ├── Plan/                    Draft summary (before) and checklist (after planning)
     │   ├── Timeline/                The scrolling grid, task blocks, drag handling
-    │   └── Shared/                  Toast message
+    │   └── Shared/                  Toast message, tap-to-dismiss keyboard
     └── Assets.xcassets              App icon and accent color
 ```
 
-Times are **minutes since midnight** (0–1440) everywhere, the same as the web app,
-so `Logic/Schedule.swift` mirrors `src/utils/schedule.js` rule for rule.
+Times are **whole minutes since 1970** (`TodoTask.start`), so tasks can cross midnight.
+Labels are shown in local time. The scheduling rules in `Logic/Schedule.swift` mirror
+`src/utils/schedule.js`, but are bounded by a rolling window instead of a single day.

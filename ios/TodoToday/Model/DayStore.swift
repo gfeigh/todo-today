@@ -1,19 +1,25 @@
 import Foundation
 import Observation
 
-/// The app's main state: today's tasks and whether the day has been planned.
-/// Saved on the device after every change and cleared when the date rolls over.
+/// The app's main state: the tasks and whether they've been planned.
+/// Saved on the device after every change. Tasks are removed 12 hours after they end.
 @MainActor
 @Observable
 final class DayStore {
     private(set) var tasks: [TodoTask] = []
     private(set) var planned = false
-    private(set) var dayKey = TimeFormat.dayKey()
 
     private let notifications: NotificationScheduler
-    private let storageKey = "todo-today.day.v1"
+    private let storageKey = "todo-today.tasks.v2"
+    /// The old format: one calendar day, times in minutes since midnight.
+    private let legacyKey = "todo-today.day.v1"
 
-    private struct SavedDay: Codable {
+    private struct Saved: Codable {
+        var tasks: [TodoTask]
+        var planned: Bool
+    }
+
+    private struct LegacyDay: Codable {
         var dayKey: String
         var tasks: [TodoTask]
         var planned: Bool
@@ -21,29 +27,43 @@ final class DayStore {
 
     init(notifications: NotificationScheduler) {
         self.notifications = notifications
+        let defaults = UserDefaults.standard
 
-        if let data = UserDefaults.standard.data(forKey: storageKey),
-           let saved = try? JSONDecoder().decode(SavedDay.self, from: data) {
-            // A saved day from yesterday is simply ignored: start fresh.
-            if saved.dayKey == dayKey {
-                tasks = saved.tasks
-                planned = saved.planned
+        if let data = defaults.data(forKey: storageKey),
+           let saved = try? JSONDecoder().decode(Saved.self, from: data) {
+            tasks = saved.tasks
+            planned = saved.planned
+        } else if let data = defaults.data(forKey: legacyKey) {
+            // Upgrade: keep today's tasks, converted to real times.
+            if let legacy = try? JSONDecoder().decode(LegacyDay.self, from: data),
+               legacy.dayKey == Self.legacyDayKey() {
+                let midnight = TimeFormat.startOfDay()
+                tasks = legacy.tasks.map { task in
+                    var task = task
+                    task.start += midnight
+                    return task
+                }
+                planned = legacy.planned
             }
+            defaults.removeObject(forKey: legacyKey)
+            save()
         } else {
             // First launch: a few sample tasks to show how dragging works.
             tasks = Self.sampleTasks()
             save()
         }
+        removeExpired()
     }
 
     // MARK: - Changes
 
     /// Adds a task at the next half hour (or the next open gap after it).
-    /// Returns false when there is no room left before midnight.
+    /// Returns false when there is no room left in the next 24 hours.
     @discardableResult
     func addTask(named name: String) -> Bool {
+        let window = Schedule.Window()
         let from = TimeFormat.nextHalfHour(TimeFormat.minutesNow())
-        guard let slot = Schedule.findOpenSlot(in: tasks, from: from) else { return false }
+        guard let slot = Schedule.findOpenSlot(in: tasks, from: from, upper: window.upper) else { return false }
         tasks.append(TodoTask(name: name, start: slot.start, duration: slot.duration))
         commit()
         return true
@@ -77,16 +97,15 @@ final class DayStore {
         commit()
     }
 
-    /// Clears everything if the date has changed. Returns true when it did.
+    /// Removes tasks that ended 12 or more hours ago. Returns true when any were removed.
     @discardableResult
-    func resetIfNewDay() -> Bool {
-        let today = TimeFormat.dayKey()
-        guard today != dayKey else { return false }
-        dayKey = today
-        tasks = []
-        planned = false
-        notifications.clearAll()
-        save()
+    func removeExpired(now: Date = .now) -> Bool {
+        let cutoff = TimeFormat.minutesNow(now) - Double(Schedule.keepPastMinutes)
+        let before = tasks.count
+        tasks.removeAll { Double($0.end) <= cutoff }
+        guard tasks.count != before else { return false }
+        if tasks.isEmpty { planned = false }
+        commit()
         return true
     }
 
@@ -99,10 +118,16 @@ final class DayStore {
     // MARK: - Private
 
     private func save() {
-        let saved = SavedDay(dayKey: dayKey, tasks: tasks, planned: planned)
+        let saved = Saved(tasks: tasks, planned: planned)
         if let data = try? JSONEncoder().encode(saved) {
             UserDefaults.standard.set(data, forKey: storageKey)
         }
+    }
+
+    /// The day key the old format used, e.g. "2026-11-22".
+    private static func legacyDayKey(_ date: Date = .now) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
     }
 
     private static func sampleTasks() -> [TodoTask] {
@@ -111,10 +136,11 @@ final class DayStore {
             ("Laundry, start to finish", 45),
             ("Read 20 pages", 30),
         ]
+        let upper = Schedule.Window().upper
         var result: [TodoTask] = []
         var cursor = TimeFormat.nextHalfHour(TimeFormat.minutesNow())
         for (name, duration) in samples {
-            guard let slot = Schedule.findOpenSlot(in: result, from: cursor, wanted: duration) else { break }
+            guard let slot = Schedule.findOpenSlot(in: result, from: cursor, upper: upper, wanted: duration) else { break }
             result.append(TodoTask(name: name, start: slot.start, duration: slot.duration, isSample: true))
             cursor = slot.start + slot.duration + 30
         }

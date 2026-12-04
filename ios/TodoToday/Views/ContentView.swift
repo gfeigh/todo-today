@@ -40,8 +40,8 @@ struct ContentView: View {
             }
         }
         .animation(.spring(duration: 0.3), value: toast)
-        // A clock that ticks every 15 seconds: moves the "now" line,
-        // updates "in 20 min" labels and catches midnight.
+        // A clock that ticks every 15 seconds: moves the "now" line
+        // and updates "in 20 min" labels.
         .task {
             await notifications.refreshStatus()
             while !Task.isCancelled {
@@ -52,15 +52,14 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             tick()
+            // Expired tasks are only cleared when the app is opened (and at launch, in DayStore).
+            store.removeExpired(now: now)
             Task { await notifications.refreshStatus() }
         }
     }
 
     private func tick() {
         now = .now
-        if store.resetIfNewDay() {
-            show("A new day", "Yesterday is cleared. Your timeline is empty and ready.")
-        }
     }
 
     private func planDay() {

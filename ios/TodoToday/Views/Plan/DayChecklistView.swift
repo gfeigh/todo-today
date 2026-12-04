@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// After planning: today's tasks as a checklist, in time order.
+/// After planning: the tasks as a checklist, in time order.
 struct DayChecklistView: View {
     let now: Date
     @Environment(DayStore.self) private var store
@@ -11,7 +11,7 @@ struct DayChecklistView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                PanelHeading(text: "Today’s plan")
+                PanelHeading(text: "Your plan")
                 Spacer()
                 Text("\(doneCount) of \(store.tasks.count) done")
                     .font(.subheadline.weight(.semibold))
@@ -71,7 +71,7 @@ private struct ChecklistRow: View {
                         .strikethrough(task.done, color: Theme.orange)
                         .foregroundStyle(task.done ? Theme.muted : Theme.ink)
                         .multilineTextAlignment(.leading)
-                    Text("\(TimeFormat.range(start: task.start, duration: task.duration)) · \(TimeFormat.duration(task.duration))")
+                    Text("\(TimeFormat.rangeWithDay(start: task.start, duration: task.duration, now: now)) · \(TimeFormat.duration(task.duration))")
                         .font(Theme.mono(12))
                         .foregroundStyle(Theme.muted)
                 }

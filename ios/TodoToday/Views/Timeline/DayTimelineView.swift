@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The scrollable midnight-to-midnight timeline at the bottom of the screen.
+/// The scrollable timeline at the bottom of the screen: the last 12 hours
+/// (so overdue tasks stay visible) through the next 24.
 /// Owns the drag session: turns finger movement into 15-minute steps, refuses
 /// overlaps, and scrolls on its own when a block is held near either edge.
 struct DayTimelineView: View {
@@ -26,12 +27,17 @@ struct DayTimelineView: View {
     @State private var selectedTask: TodoTask?
 
     private static let space = "timelineViewport"
-    private let rulerHeight: CGFloat = 28
-    private var laneHeight: CGFloat { sizeClass == .regular ? 120 : 108 }
+    private let rulerHeight: CGFloat = 32
+    private var laneHeight: CGFloat { sizeClass == .regular ? 190 : 170 }
     private var hourWidth: CGFloat { sizeClass == .regular ? 160 : 136 }
-    private var contentWidth: CGFloat { hourWidth * 24 }
+    private var window: Schedule.Window { Schedule.Window(now: now) }
+    private var contentWidth: CGFloat { x(window.upper) }
     private var nowMinutes: Double { TimeFormat.minutesNow(now) }
-    private var booked: Int { store.tasks.reduce(0) { $0 + $1.duration } }
+    private var booked: Int { Schedule.booked(store.tasks, from: nowMinutes, until: window.upper) }
+
+    /// Horizontal position of a time on the track.
+    private func x(_ minutes: Int) -> CGFloat { x(Double(minutes)) }
+    private func x(_ minutes: Double) -> CGFloat { CGFloat((minutes - Double(window.lower)) / 60) * hourWidth }
 
     private struct DragSession {
         let taskID: UUID
@@ -51,6 +57,7 @@ struct DayTimelineView: View {
             ScrollView(.horizontal) {
                 track
             }
+            .background(Theme.track)
             .scrollIndicators(.visible)
             .scrollPosition($position)
             .scrollDisabled(liftedID != nil)
@@ -77,6 +84,14 @@ struct DayTimelineView: View {
         .sensoryFeedback(.selection, trigger: snapCount)
         .sensoryFeedback(.error, trigger: blockedCount)
         .onChange(of: hourWidth) { scrollToNow(animated: false) }
+        // Each hour the window's left edge moves on by an hour; shift the scroll
+        // position to match so the view doesn't jump.
+        .onChange(of: window.lower) { old, new in
+            let shift = CGFloat(new - old) / 60 * hourWidth
+            let newX = max(0, scrollX - shift)
+            scrollX = newX
+            position.scrollTo(x: newX)
+        }
         .confirmationDialog(
             selectedTask?.name ?? "",
             isPresented: Binding(get: { selectedTask != nil }, set: { if !$0 { selectedTask = nil } }),
@@ -86,7 +101,7 @@ struct DayTimelineView: View {
             Button(task.done ? "Mark as not done" : "Mark as done") { store.toggleDone(task.id) }
             Button("Delete task", role: .destructive) { store.remove(task.id) }
         } message: { task in
-            Text(TimeFormat.range(start: task.start, duration: task.duration))
+            Text(TimeFormat.rangeWithDay(start: task.start, duration: task.duration, now: now))
         }
     }
 
@@ -117,7 +132,7 @@ struct DayTimelineView: View {
             Text("Timeline")
                 .font(Theme.display(18))
                 .accessibilityAddTraits(.isHeader)
-            Text("Midnight to midnight · \(TimeFormat.duration(booked)) booked")
+            Text("Next 24 hours · \(TimeFormat.duration(booked)) booked")
                 .font(.caption)
                 .foregroundStyle(Theme.muted)
         }
@@ -144,10 +159,10 @@ struct DayTimelineView: View {
     }
 
     private var track: some View {
-        let nowX = CGFloat(nowMinutes / 60) * hourWidth
+        let nowX = x(nowMinutes)
 
         return ZStack(alignment: .topLeading) {
-            TimelineGrid(hourWidth: hourWidth, rulerHeight: rulerHeight)
+            TimelineGrid(window: window, hourWidth: hourWidth, rulerHeight: rulerHeight)
 
             Rectangle()
                 .fill(Theme.past)
@@ -164,7 +179,7 @@ struct DayTimelineView: View {
             }
 
             ForEach(store.tasks) { task in
-                let x = CGFloat(task.start) / 60 * hourWidth
+                let blockX = x(task.start)
                 let width = CGFloat(task.duration) / 60 * hourWidth
                 TaskBlockView(
                     task: task,
@@ -181,12 +196,12 @@ struct DayTimelineView: View {
                     onNudge: { mode, minutes in nudge(task, mode: mode, minutes: minutes) }
                 )
                 .frame(width: width, height: laneHeight - 24)
-                .offset(x: x, y: rulerHeight + 12)
+                .offset(x: blockX, y: rulerHeight + 12)
                 .zIndex(liftedID == task.id ? 1 : 0)
                 .animation(.easeOut(duration: 0.09), value: task.slot)
             }
 
-            NowLine(minutes: nowMinutes, hourWidth: hourWidth, height: rulerHeight + laneHeight)
+            NowLine(minutes: nowMinutes, x: nowX, height: rulerHeight + laneHeight)
         }
         .frame(width: contentWidth, height: rulerHeight + laneHeight, alignment: .topLeading)
     }
@@ -219,7 +234,7 @@ struct DayTimelineView: View {
         guard delta != session.lastDelta else { return }
         session.lastDelta = delta
 
-        let result = Schedule.applyDrag(store.tasks, id: session.taskID, mode: session.mode, origin: session.origin, delta: delta)
+        let result = Schedule.applyDrag(store.tasks, id: session.taskID, mode: session.mode, origin: session.origin, delta: delta, window: window)
         let newSlot = Slot(start: result.start, duration: result.duration)
         if store.tasks.first(where: { $0.id == session.taskID })?.slot != newSlot {
             store.setSlot(newSlot, for: session.taskID)
@@ -271,7 +286,7 @@ struct DayTimelineView: View {
 
     /// VoiceOver actions: move or resize by one step.
     private func nudge(_ task: TodoTask, mode: DragMode, minutes: Int) {
-        let result = Schedule.applyDrag(store.tasks, id: task.id, mode: mode, origin: task.slot, delta: minutes)
+        let result = Schedule.applyDrag(store.tasks, id: task.id, mode: mode, origin: task.slot, delta: minutes, window: window)
         store.setSlot(Slot(start: result.start, duration: result.duration), for: task.id)
         store.commit()
         if result.blocked { showNotice("Tasks can’t overlap") }
@@ -280,7 +295,7 @@ struct DayTimelineView: View {
     // MARK: - Helpers
 
     private func scrollToNow(animated: Bool) {
-        let target = CGFloat(TimeFormat.minutesNow() / 60) * hourWidth - viewportWidth * 0.25
+        let target = x(TimeFormat.minutesNow()) - viewportWidth * 0.25
         let x = min(max(0, target), max(0, contentWidth - viewportWidth))
         if animated {
             withAnimation(.easeInOut(duration: 0.35)) { position.scrollTo(x: x) }

@@ -11,7 +11,11 @@ struct TaskInputView: View {
 
     /// Where the next task would go, shown before it's added.
     private var preview: Slot? {
-        Schedule.findOpenSlot(in: store.tasks, from: TimeFormat.nextHalfHour(TimeFormat.minutesNow(now)))
+        Schedule.findOpenSlot(
+            in: store.tasks,
+            from: TimeFormat.nextHalfHour(TimeFormat.minutesNow(now)),
+            upper: Schedule.Window(now: now).upper
+        )
     }
 
     var body: some View {
@@ -52,10 +56,11 @@ struct TaskInputView: View {
             let time = Text(TimeFormat.time(preview.start))
                 .font(Theme.mono(13, weight: .semibold))
                 .foregroundColor(Theme.purple)
-            Text("Lands at \(time) for \(TimeFormat.duration(preview.duration)). Drag it anywhere after.")
+            let isToday = Calendar.current.isDate(TimeFormat.date(preview.start), inSameDayAs: now)
+            Text("Lands \(isToday ? "" : "tomorrow ")at \(time) for \(TimeFormat.duration(preview.duration)). Drag it anywhere after.")
                 .foregroundStyle(Theme.muted)
         } else {
-            Text("The rest of today is booked.")
+            Text("The next 24 hours are booked.")
                 .foregroundStyle(Theme.muted)
         }
     }
@@ -67,7 +72,7 @@ struct TaskInputView: View {
             return
         }
         guard store.addTask(named: String(trimmed.prefix(80))) else {
-            error = "No open time left before midnight. Shorten or delete a task to make room."
+            error = "No open time left in the next 24 hours. Shorten or delete a task to make room."
             return
         }
         name = ""

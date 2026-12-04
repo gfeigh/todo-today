@@ -5,12 +5,13 @@ struct DraftSummaryView: View {
     let now: Date
     @Environment(DayStore.self) private var store
 
-    private var booked: Int { store.tasks.reduce(0) { $0 + $1.duration } }
-
-    private var freeUntilMidnight: Int {
-        let nowMinutes = TimeFormat.minutesNow(now)
-        let free = Double(Schedule.dayMinutes) - nowMinutes - Double(Schedule.bookedAfter(store.tasks, from: nowMinutes))
-        return max(0, Int(free))
+    private var nowMinutes: Double { TimeFormat.minutesNow(now) }
+    private var upper: Int { Schedule.Window(now: now).upper }
+    private var booked: Int { Schedule.booked(store.tasks, from: nowMinutes, until: upper) }
+    /// Open time between now and the end of the window, rounded down to 15 minutes.
+    private var free: Int {
+        let open = max(0, Int(Double(upper) - nowMinutes) - booked)
+        return open / Schedule.step * Schedule.step
     }
 
     var body: some View {
@@ -31,7 +32,7 @@ struct DraftSummaryView: View {
                 HStack(spacing: 8) {
                     StatTile(label: "Tasks", value: "\(store.tasks.count)")
                     StatTile(label: "Booked", value: TimeFormat.duration(booked))
-                    StatTile(label: "Free until midnight", value: TimeFormat.duration(freeUntilMidnight))
+                    StatTile(label: "Open time", value: TimeFormat.duration(free))
                 }
 
                 if store.tasks.contains(where: \.isSample) {
@@ -76,7 +77,7 @@ private struct StatTile: View {
                 .font(Theme.mono(16, weight: .semibold))
                 .foregroundStyle(Theme.purple)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)

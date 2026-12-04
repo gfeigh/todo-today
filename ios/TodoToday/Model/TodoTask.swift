@@ -1,7 +1,7 @@
 import Foundation
 
-/// One block on today's timeline.
-/// Times are minutes since midnight (0–1440), the same as the web app.
+/// One block on the timeline.
+/// `start` is minutes since 1970 (see `TimeFormat`), so tasks can cross midnight.
 /// (Named TodoTask so it doesn't clash with Swift's built-in `Task`.)
 struct TodoTask: Identifiable, Codable, Equatable {
     var id = UUID()

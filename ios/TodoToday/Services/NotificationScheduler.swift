@@ -36,11 +36,11 @@ final class NotificationScheduler {
 
         let nowMinutes = TimeFormat.minutesNow()
         for task in tasks where !task.done && Double(task.start) > nowMinutes {
-            guard let date = TimeFormat.dateToday(atMinute: task.start) else { continue }
+            let date = TimeFormat.date(task.start)
 
             let content = UNMutableNotificationContent()
             content.title = "Time to start: \(task.name)"
-            content.body = TimeFormat.range(start: task.start, duration: task.duration)
+            content.body = TimeFormat.rangeWithDay(start: task.start, duration: task.duration)
             content.sound = .default
 
             let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)

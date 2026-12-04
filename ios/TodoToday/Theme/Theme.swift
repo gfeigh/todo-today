@@ -12,6 +12,8 @@ enum Theme {
     static let muted = Color(light: 0x6D6385, dark: 0xA99DC4)
     static let line = Color(light: 0xECE6F7, dark: 0x2A2140)
     static let lineStrong = Color(light: 0xD9CFEE, dark: 0x3A2E56)
+    /// Behind the scrolling timeline track, so it stands apart from the card.
+    static let track = Color(light: 0xEFE8FB, dark: 0x0E0916)
 
     static let purple = Color(light: 0x6B2EE6, dark: 0x7C4DFF)
     static let purpleStrong = Color(light: 0x5420C2, dark: 0x6633F0)
