@@ -37,6 +37,13 @@ enum Schedule {
         }
     }
 
+    /// The times a user can pick for new tasks to land: every quarter hour in the
+    /// next 24 hours, soonest first, so each time of day appears exactly once.
+    static func startTimeOptions(now: Date = .now) -> [Int] {
+        let upper = Window(now: now).upper
+        return Array(stride(from: upper - horizonMinutes, to: upper, by: step))
+    }
+
     /// True if [start, start + duration) overlaps any task other than `id`.
     static func collides(_ tasks: [TodoTask], start: Int, duration: Int, ignoring id: UUID? = nil) -> Bool {
         tasks.contains { $0.id != id && start < $0.end && $0.start < start + duration }

@@ -7,13 +7,14 @@ struct TaskInputView: View {
     @Environment(DayStore.self) private var store
     @State private var name = ""
     @State private var error: String?
+    @State private var isPickingTime = false
     @FocusState private var isFocused: Bool
 
     /// Where the next task would go, shown before it's added.
     private var preview: Slot? {
         Schedule.findOpenSlot(
             in: store.tasks,
-            from: TimeFormat.nextHalfHour(TimeFormat.minutesNow(now)),
+            from: store.landingTime(now: now),
             upper: Schedule.Window(now: now).upper
         )
     }
@@ -53,16 +54,54 @@ struct TaskInputView: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(Theme.danger)
         } else if let preview {
-            let time = Text(TimeFormat.time(preview.start))
-                .font(Theme.mono(13, weight: .semibold))
-                .foregroundColor(Theme.purple)
-            let isToday = Calendar.current.isDate(TimeFormat.date(preview.start), inSameDayAs: now)
-            Text("Lands \(isToday ? "" : "tomorrow ")at \(time) for \(TimeFormat.duration(preview.duration)). Drag it anywhere after.")
-                .foregroundStyle(Theme.muted)
+            // One line when it fits; otherwise the drag tip drops to its own line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    landing(preview)
+                    Text("Drag it anywhere after.")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    landing(preview)
+                    Text("Drag it anywhere after.")
+                }
+            }
+            .foregroundStyle(Theme.muted)
+            .sheet(isPresented: $isPickingTime) {
+                StartTimeSheet(now: now, selected: preview.start)
+            }
         } else {
             Text("The next 24 hours are booked.")
                 .foregroundStyle(Theme.muted)
         }
+    }
+
+    /// "Lands at [9:30 AM] for 1 hr." The time opens the picker.
+    private func landing(_ slot: Slot) -> some View {
+        let isToday = Calendar.current.isDate(TimeFormat.date(slot.start), inSameDayAs: now)
+        return HStack(spacing: 5) {
+            Text("Lands \(isToday ? "" : "tomorrow ")at")
+            Button {
+                isPickingTime = true
+            } label: {
+                HStack(spacing: 3) {
+                    Text(TimeFormat.time(slot.start))
+                        .font(Theme.mono(13, weight: .semibold))
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.bold))
+                }
+                .foregroundStyle(Theme.purple)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Theme.purpleSoft, in: Capsule())
+                // Bigger than it looks, so it's easy to hit.
+                .contentShape(Rectangle().inset(by: -10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Start time, \(TimeFormat.time(slot.start))")
+            .accessibilityHint("Choose when new tasks land")
+            Text("for \(TimeFormat.duration(slot.duration)).")
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func add() {

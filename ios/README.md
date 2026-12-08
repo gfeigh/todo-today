@@ -13,6 +13,9 @@ The SwiftUI version of Todo Today, for iPhone and iPad (iOS 18 or later).
 
 - **Add a task:** type it and tap **Add task**. It lands at the next half hour for 1 hour,
   or the next open gap after that.
+- **Choose the start time:** tap the time under the text box and pick any quarter hour in
+  the next 24 hours. New tasks land there, filling the time after it, until that time
+  passes. Then they go back to the next half hour.
 - **Move a block:** press and hold it for a moment, then drag. A quick swipe scrolls the
   timeline instead. Hold a block near either edge and the timeline scrolls along with it.
 - **Change the length:** drag the grip on the left or right edge, in 15-minute steps.

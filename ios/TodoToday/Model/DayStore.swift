@@ -8,6 +8,8 @@ import Observation
 final class DayStore {
     private(set) var tasks: [TodoTask] = []
     private(set) var planned = false
+    /// The time the user picked for new tasks to land from. Ignored once it has passed.
+    private(set) var startTime: Int?
 
     private let notifications: NotificationScheduler
     private let storageKey = "todo-today.tasks.v2"
@@ -17,6 +19,7 @@ final class DayStore {
     private struct Saved: Codable {
         var tasks: [TodoTask]
         var planned: Bool
+        var startTime: Int?
     }
 
     private struct LegacyDay: Codable {
@@ -33,6 +36,7 @@ final class DayStore {
            let saved = try? JSONDecoder().decode(Saved.self, from: data) {
             tasks = saved.tasks
             planned = saved.planned
+            startTime = saved.startTime
         } else if let data = defaults.data(forKey: legacyKey) {
             // Upgrade: keep today's tasks, converted to real times.
             if let legacy = try? JSONDecoder().decode(LegacyDay.self, from: data),
@@ -57,13 +61,29 @@ final class DayStore {
 
     // MARK: - Changes
 
-    /// Adds a task at the next half hour (or the next open gap after it).
+    /// The picked start time, unless it has already passed.
+    func activeStartTime(now: Date = .now) -> Int? {
+        guard let startTime, Double(startTime) > TimeFormat.minutesNow(now) else { return nil }
+        return startTime
+    }
+
+    /// Where the search for a new task's slot begins: the picked start time, or else the next half hour.
+    func landingTime(now: Date = .now) -> Int {
+        activeStartTime(now: now) ?? TimeFormat.nextHalfHour(TimeFormat.minutesNow(now))
+    }
+
+    /// Sets where new tasks land. Pass nil to go back to the next half hour.
+    func setStartTime(_ minutes: Int?) {
+        startTime = minutes
+        save()
+    }
+
+    /// Adds a task at the start time (or the next open gap after it).
     /// Returns false when there is no room left in the next 24 hours.
     @discardableResult
     func addTask(named name: String) -> Bool {
         let window = Schedule.Window()
-        let from = TimeFormat.nextHalfHour(TimeFormat.minutesNow())
-        guard let slot = Schedule.findOpenSlot(in: tasks, from: from, upper: window.upper) else { return false }
+        guard let slot = Schedule.findOpenSlot(in: tasks, from: landingTime(), upper: window.upper) else { return false }
         tasks.append(TodoTask(name: name, start: slot.start, duration: slot.duration))
         commit()
         return true
@@ -118,7 +138,7 @@ final class DayStore {
     // MARK: - Private
 
     private func save() {
-        let saved = Saved(tasks: tasks, planned: planned)
+        let saved = Saved(tasks: tasks, planned: planned, startTime: startTime)
         if let data = try? JSONEncoder().encode(saved) {
             UserDefaults.standard.set(data, forKey: storageKey)
         }

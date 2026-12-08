@@ -18,7 +18,7 @@ struct DraftSummaryView: View {
         if store.tasks.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 PanelHeading(text: "Nothing on the list yet")
-                Text("Type the first thing you’ve been putting off. It lands on the timeline at the next half hour, and you can drag it from there.")
+                Text("Type the first thing you’ve been putting off. It lands on the timeline at the time shown under the box, and you can drag it from there.")
                     .foregroundStyle(Theme.muted)
             }
         } else {
