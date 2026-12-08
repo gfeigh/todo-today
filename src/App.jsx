@@ -56,7 +56,13 @@ export default function App() {
   return (
     <div className="app">
       <Header now={now} permission={permission} onEnableAlerts={requestPermission} />
-      <TaskInput tasks={day.tasks} now={now} onAdd={day.addTask} />
+      <TaskInput
+        tasks={day.tasks}
+        now={now}
+        startTime={day.startTime}
+        onAdd={day.addTask}
+        onSetStartTime={day.setStartTime}
+      />
 
       <main className="app__middle">
         <PlanPanel

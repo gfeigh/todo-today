@@ -41,8 +41,40 @@
   color: var(--muted);
   padding-left: 4px;
 }
-.task-input__hint strong {
+
+/* The chip is what you see; an invisible native select sits on top of it, so
+   phones get their own wheel and the keyboard works without extra code. */
+.start-time {
+  position: relative;
+  display: inline-block;
+  vertical-align: baseline;
+}
+.start-time__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--purple-soft);
   color: var(--purple);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.start-time:hover .start-time__chip {
+  box-shadow: inset 0 0 0 1.5px var(--purple);
+}
+.start-time:has(select:focus-visible) .start-time__chip {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+.start-time__select {
+  position: absolute;
+  inset: -8px -4px; /* bigger than it looks, so it's easy to hit */
+  width: calc(100% + 8px);
+  height: calc(100% + 16px);
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px; /* smaller text makes iOS Safari zoom in on focus */
 }
 .task-input__hint--error {
   color: var(--danger);
