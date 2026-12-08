@@ -2,7 +2,8 @@
 
 A minimalist productivity app for procrastinators.
 
-Type a task, and it lands on today's timeline at the next half hour for one hour.
+Type a task, and it lands on today's timeline at the next half hour for one hour,
+or at a start time you pick by tapping the time under the text box.
 Drag blocks to move them, drag their edges to change the length (15-minute steps),
 then hit **Plan my Day!** to get a checklist and a nudge as each task starts.
 At midnight the timeline clears for a new day.

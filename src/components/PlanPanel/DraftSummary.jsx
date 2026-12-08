@@ -12,8 +12,8 @@ export default function DraftSummary({ tasks, now, onClearSamples }) {
       <div className="draft draft--empty">
         <h2 className="plan-panel__heading">Nothing on the list yet</h2>
         <p className="plan-panel__lead">
-          Type the first thing you’ve been putting off. It lands on the timeline at the next half hour, and
-          you can drag it from there.
+          Type the first thing you’ve been putting off. It lands on the timeline at the time shown under the
+          box, and you can drag it from there.
         </p>
       </div>
     );

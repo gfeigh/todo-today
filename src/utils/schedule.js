@@ -1,12 +1,30 @@
 // Scheduling rules: where tasks may go, and how drags are constrained.
 // Everything here is a pure function of the task list, so it is easy to test.
 
-import { DAY_MINUTES, DEFAULT_DURATION, STEP_MINUTES } from './time.js';
+import { DAY_MINUTES, DEFAULT_DURATION, STEP_MINUTES, nextHalfHour } from './time.js';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function sortByStart(tasks) {
   return [...tasks].sort((a, b) => a.start - b.start);
+}
+
+/** The times a user can pick for new tasks to land: every quarter hour left today. */
+export function startTimeOptions(minutes) {
+  const options = [];
+  const first = Math.ceil(minutes / STEP_MINUTES) * STEP_MINUTES;
+  for (let time = first; time < DAY_MINUTES; time += STEP_MINUTES) options.push(time);
+  return options;
+}
+
+/** True when the picked start time is set and hasn't passed yet. */
+export function isStartTimeActive(startTime, minutes) {
+  return startTime != null && startTime > minutes;
+}
+
+/** Where the search for a new task's slot begins: the picked start time, or else the next half hour. */
+export function landingTime(startTime, minutes) {
+  return isStartTimeActive(startTime, minutes) ? startTime : nextHalfHour(minutes);
 }
 
 /** True if [start, start+duration) overlaps any task other than `ignoreId`. */

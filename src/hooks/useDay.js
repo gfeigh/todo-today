@@ -3,7 +3,7 @@
 // every change and wiped clean when the date rolls over at midnight.
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { findOpenSlot } from '../utils/schedule.js';
+import { findOpenSlot, landingTime } from '../utils/schedule.js';
 import { loadDay, saveDay } from '../utils/storage.js';
 import { DEFAULT_DURATION, minutesNow, msUntilMidnight, nextHalfHour, todayKey } from '../utils/time.js';
 
@@ -17,7 +17,7 @@ const SAMPLE_TASKS = [
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 function freshDay() {
-  return { date: todayKey(), tasks: [], planned: false, notified: {}, isFirstVisit: false };
+  return { date: todayKey(), tasks: [], planned: false, notified: {}, startTime: null, isFirstVisit: false };
 }
 
 
@@ -56,6 +56,8 @@ function reducer(day, action) {
       return { ...day, planned: true };
     case 'markNotified':
       return { ...day, notified: { ...day.notified, [action.key]: true } };
+    case 'setStartTime':
+      return { ...day, startTime: action.startTime };
     case 'newDay':
       return freshDay();
     default:
@@ -89,14 +91,21 @@ export function useDay() {
     };
   }, []);
 
-  /** Adds a task at the next half hour (or the next open gap after it). */
+  /** Adds a task at the start time (or the next open gap after it). */
   const addTask = useCallback((name) => {
-    const slot = findOpenSlot(dayRef.current.tasks, nextHalfHour(minutesNow()), DEFAULT_DURATION);
+    const slot = findOpenSlot(
+      dayRef.current.tasks,
+      landingTime(dayRef.current.startTime, minutesNow()),
+      DEFAULT_DURATION,
+    );
     if (!slot) return { ok: false };
     const task = { id: newId(), name, ...slot, done: false, sample: false };
     dispatch({ type: 'add', task });
     return { ok: true, task };
   }, []);
+
+  /** Sets where new tasks land. Pass null to go back to the next half hour. */
+  const setStartTime = useCallback((startTime) => dispatch({ type: 'setStartTime', startTime }), []);
 
   const updateTask = useCallback((id, changes) => dispatch({ type: 'update', id, changes }), []);
   const toggleDone = useCallback((id) => dispatch({ type: 'toggleDone', id }), []);
@@ -110,8 +119,10 @@ export function useDay() {
     tasks: day.tasks,
     planned: day.planned,
     notified: day.notified,
+    startTime: day.startTime,
     isFirstVisit: day.isFirstVisit,
     addTask,
+    setStartTime,
     updateTask,
     toggleDone,
     removeTask,
