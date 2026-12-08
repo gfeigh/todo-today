@@ -7,6 +7,10 @@ Drag blocks to move them, drag their edges to change the length (15-minute steps
 then hit **Plan my Day!** to get a checklist and a nudge as each task starts.
 At midnight the timeline clears for a new day.
 
+## iOS app
+
+A SwiftUI version for iPhone and iPad lives in [`ios/`](ios/README.md).
+
 ## Run it
 
 ```bash
