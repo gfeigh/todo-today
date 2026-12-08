@@ -27,9 +27,13 @@ struct DayTimelineView: View {
     @State private var selectedTask: TodoTask?
 
     private static let space = "timelineViewport"
-    private let rulerHeight: CGFloat = 32
-    private var laneHeight: CGFloat { sizeClass == .regular ? 190 : 170 }
+    private let rulerHeight: CGFloat = 48
+    private var laneHeight: CGFloat { sizeClass == .regular ? 174 : 154 }
     private var hourWidth: CGFloat { sizeClass == .regular ? 160 : 136 }
+    /// Blocks are centered in the lane. The ruler above them and the gaps around
+    /// them are open space where a swipe always scrolls, however full the timeline is.
+    @ScaledMetric(relativeTo: .subheadline) private var preferredBlockHeight: CGFloat = 120
+    private var blockHeight: CGFloat { min(preferredBlockHeight, laneHeight - 16) }
     private var window: Schedule.Window { Schedule.Window(now: now) }
     private var contentWidth: CGFloat { x(window.upper) }
     private var nowMinutes: Double { TimeFormat.minutesNow(now) }
@@ -195,13 +199,13 @@ struct DayTimelineView: View {
                     onDelete: { withAnimation(.easeOut(duration: 0.2)) { store.remove(task.id) } },
                     onNudge: { mode, minutes in nudge(task, mode: mode, minutes: minutes) }
                 )
-                .frame(width: width, height: laneHeight - 24)
-                .offset(x: blockX, y: rulerHeight + 12)
+                .frame(width: width, height: blockHeight)
+                .offset(x: blockX, y: rulerHeight + (laneHeight - blockHeight) / 2)
                 .zIndex(liftedID == task.id ? 1 : 0)
                 .animation(.easeOut(duration: 0.09), value: task.slot)
             }
 
-            NowLine(minutes: nowMinutes, x: nowX, height: rulerHeight + laneHeight)
+            NowLine(minutes: nowMinutes, x: nowX, height: rulerHeight + laneHeight, rulerHeight: rulerHeight)
         }
         .frame(width: contentWidth, height: rulerHeight + laneHeight, alignment: .topLeading)
     }

@@ -17,7 +17,7 @@ The SwiftUI version of Todo Today, for iPhone and iPad (iOS 18 or later).
   the next 24 hours. New tasks land there, filling the time after it, until that time
   passes. Then they go back to the next half hour.
 - **Move a block:** press and hold it for a moment, then drag. A quick swipe scrolls the
-  timeline instead. Hold a block near either edge and the timeline scrolls along with it.
+  timeline instead, and so does any swipe on the time labels above the blocks. Hold a block near either edge and the timeline scrolls along with it.
 - **Change the length:** drag the grip on the left or right edge, in 15-minute steps.
 - **Overlaps** are never allowed: a block snaps to the nearest free spot, and edges stop
   at the neighbouring block. You'll feel a buzz and see "Tasks can't overlap".

@@ -39,7 +39,8 @@ struct TimelineGrid: View {
                     .font(Theme.mono(11, weight: isMidnight ? .bold : .medium))
                     .foregroundStyle(isMidnight ? Theme.purple : Theme.muted)
                     .fixedSize()
-                    .offset(x: CGFloat(minutes - window.lower) / 60 * hourWidth + 6, y: 9)
+                    .frame(height: rulerHeight)
+                    .offset(x: CGFloat(minutes - window.lower) / 60 * hourWidth + 6)
             }
         }
         .accessibilityHidden(true)
@@ -51,6 +52,7 @@ struct NowLine: View {
     let minutes: Double
     let x: CGFloat
     let height: CGFloat
+    let rulerHeight: CGFloat
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -65,7 +67,8 @@ struct NowLine: View {
                 .padding(.vertical, 1)
                 .background(Theme.orange, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .fixedSize()
-                .offset(x: x + 5, y: 7)
+                .frame(height: rulerHeight)
+                .offset(x: x + 5)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
