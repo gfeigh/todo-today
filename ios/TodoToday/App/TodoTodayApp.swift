@@ -5,6 +5,7 @@ import UserNotifications
 struct TodoTodayApp: App {
     @State private var notifications: NotificationScheduler
     @State private var store: DayStore
+    @State private var calendar = CalendarService()
 
     init() {
         UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
@@ -18,6 +19,7 @@ struct TodoTodayApp: App {
             ContentView()
                 .environment(store)
                 .environment(notifications)
+                .environment(calendar)
         }
     }
 }

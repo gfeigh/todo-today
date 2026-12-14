@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Logo, name, today's date and the notifications chip.
+/// Logo, name, today's date, and the notifications and calendar chips.
 struct HeaderView: View {
     let now: Date
 
@@ -35,11 +35,25 @@ struct HeaderView: View {
     }
 
     private var meta: some View {
-        HStack(spacing: 10) {
-            Text(TimeFormat.todayLabel(now))
-                .font(.subheadline.weight(.semibold))
-            AlertsChip()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                dateLabel
+                AlertsChip()
+                CalendarChip()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                dateLabel
+                HStack(spacing: 10) {
+                    AlertsChip()
+                    CalendarChip()
+                }
+            }
         }
+    }
+
+    private var dateLabel: some View {
+        Text(TimeFormat.todayLabel(now))
+            .font(.subheadline.weight(.semibold))
     }
 }
 
@@ -83,6 +97,29 @@ private struct AlertsChip: View {
                 .labelStyle(ChipLabelStyle(foreground: Theme.orangeStrong, background: Theme.orangeSoft))
         case .denied:
             Button("Alerts off · Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .buttonStyle(ChipStyle(foreground: Theme.muted, background: Theme.surface2))
+        }
+    }
+}
+
+/// Offers to show the calendar. Goes away once it's on, since the events speak for themselves.
+private struct CalendarChip: View {
+    @Environment(CalendarService.self) private var calendar
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        switch calendar.status {
+        case .unknown, .allowed, .restricted:
+            EmptyView()
+        case .notDetermined:
+            Button("Show calendar") {
+                Task { await calendar.requestAccess() }
+            }
+            .buttonStyle(ChipStyle(foreground: Theme.purple, background: Theme.purpleSoft))
+        case .denied:
+            Button("Calendar off · Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
             .buttonStyle(ChipStyle(foreground: Theme.muted, background: Theme.surface2))

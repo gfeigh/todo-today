@@ -28,6 +28,12 @@ enum Theme {
     static let danger = Color(light: 0xD92F45, dark: 0xFF5A6E)
     static let past = Color(light: 0x6B2EE6, dark: 0x8A5CF6).opacity(0.06)
 
+    /// Calendar events are a quiet step away from the track, so they never read as tasks:
+    /// slightly darker in light mode, slightly lighter in dark (the track is nearly black).
+    static let event = Color(light: 0xDDD1F3, dark: 0x1F1731)
+    static let eventLine = Color(light: 0xC3B2E4, dark: 0x3F325E)
+    static let onEvent = Color(light: 0x51456B, dark: 0xB3A6CE)
+
     /// Big, rounded, heavy: the app's display voice.
     static func display(_ size: CGFloat) -> Font {
         .system(size: size, weight: .heavy, design: .rounded)

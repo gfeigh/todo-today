@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(DayStore.self) private var store
     @Environment(NotificationScheduler.self) private var notifications
+    @Environment(CalendarService.self) private var calendar
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -49,11 +50,18 @@ struct ContentView: View {
                 tick()
             }
         }
+        .task {
+            calendar.refresh()
+            await calendar.observeChanges()
+        }
+        // The timeline rolls forward every 15 minutes, bringing new events into range.
+        .onChange(of: Schedule.Window(now: now)) { calendar.refresh(now: now) }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             tick()
             // Expired tasks are only cleared when the app is opened (and at launch, in DayStore).
             store.removeExpired(now: now)
+            calendar.refresh(now: now)
             Task { await notifications.refreshStatus() }
         }
     }
@@ -95,4 +103,5 @@ struct ContentView: View {
     return ContentView()
         .environment(DayStore(notifications: notifications))
         .environment(notifications)
+        .environment(CalendarService())
 }
