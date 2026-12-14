@@ -25,6 +25,11 @@ The SwiftUI version of Todo Today, for iPhone and iPad (iOS 18 or later).
 - **Plan my Day!** asks for notification permission and turns the timeline into a checklist.
 - **Notifications** are scheduled with iOS, so they arrive at each task's start even when
   the app is closed.
+- **Show calendar** asks for calendar access, then shows your events as muted purple blocks behind
+  the tasks. They're only a visual reminder: they can't be moved, tasks can overlap them,
+  and they don't count as booked, appear in the checklist or send notifications. There's
+  no login: the app sees the calendars synced to the device (Settings › Apps › Calendar ›
+  Calendar Accounts). All-day, canceled and declined events are left out.
 - **The timeline** covers the next 24 hours, plus the last 12 so overdue tasks stay in view.
   Tasks can be scheduled any time in that window, including past midnight.
 - **Tasks are removed** 12 hours after they end, done or not. This is checked when the app opens.
@@ -39,20 +44,23 @@ ios/
     │   └── TodoTodayApp.swift       Entry point; creates the store and notification scheduler
     ├── Model/
     │   ├── TodoTask.swift           A task: name, start, duration, done
+    │   ├── CalendarEvent.swift      A read-only event from the user's calendar
     │   └── DayStore.swift           The tasks, saving, and removing expired tasks
     ├── Logic/                       Plain Swift, no UI
+    │   ├── EventLayout.swift        Title rows for overlapping calendar events
     │   ├── Schedule.swift           Overlap checks, finding free slots, drag rules
     │   └── TimeFormat.swift         Time helpers (minutes since 1970) and labels
     ├── Services/
+    │   ├── CalendarService.swift    Reads events from the device's calendars
     │   └── NotificationScheduler.swift   Schedules an alert for each task start
     ├── Theme/
     │   └── Theme.swift              Colors (light + dark), fonts, button styles
     ├── Views/
     │   ├── ContentView.swift        The screen layout, clock tick, and toasts
-    │   ├── Header/                  Logo, date, alerts chip
+    │   ├── Header/                  Logo, date, alerts and calendar chips
     │   ├── TaskInput/               "What are you putting off?" field
     │   ├── Plan/                    Draft summary (before) and checklist (after planning)
-    │   ├── Timeline/                The scrolling grid, task blocks, drag handling
+    │   ├── Timeline/                The scrolling grid, task and event blocks, drag handling
     │   └── Shared/                  Toast message, tap-to-dismiss keyboard
     └── Assets.xcassets              App icon and accent color
 ```

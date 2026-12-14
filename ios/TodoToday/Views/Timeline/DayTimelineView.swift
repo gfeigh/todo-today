@@ -9,6 +9,7 @@ struct DayTimelineView: View {
     let onPlan: () -> Void
 
     @Environment(DayStore.self) private var store
+    @Environment(CalendarService.self) private var calendar
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     @State private var position = ScrollPosition(edge: .leading)
@@ -164,6 +165,12 @@ struct DayTimelineView: View {
 
     private var track: some View {
         let nowX = x(nowMinutes)
+        let events = EventLayout.place(calendar.events, in: window)
+        // Event titles go above the tasks. When they need more than the usual gap, tasks
+        // get shorter, so the timeline never takes space from the plan above it.
+        let titlesHeight = CGFloat((events.map(\.row).max() ?? -1) + 1) * EventBlockView.titleHeight
+        let blockTop = max((laneHeight - blockHeight) / 2, titlesHeight)
+        let taskHeight = min(blockHeight, laneHeight - blockTop - 8)
 
         return ZStack(alignment: .topLeading) {
             TimelineGrid(window: window, hourWidth: hourWidth, rulerHeight: rulerHeight)
@@ -174,12 +181,20 @@ struct DayTimelineView: View {
                 .offset(y: rulerHeight)
                 .allowsHitTesting(false)
 
+            // Declared before the tasks so they always sit underneath.
+            ForEach(events) { placed in
+                let top = CGFloat(placed.row) * EventBlockView.titleHeight
+                EventBlockView(event: placed.event, now: now)
+                    .frame(width: CGFloat(placed.slot.duration) / 60 * hourWidth, height: laneHeight - top)
+                    .offset(x: x(placed.slot.start), y: rulerHeight + top)
+            }
+
             if store.tasks.isEmpty {
                 Text("New tasks appear here")
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
                     .fixedSize()
-                    .offset(x: min(nowX + 16, contentWidth - 200), y: rulerHeight + laneHeight / 2 - 10)
+                    .offset(x: min(nowX + 16, contentWidth - 200), y: rulerHeight + blockTop + taskHeight / 2 - 10)
             }
 
             ForEach(store.tasks) { task in
@@ -199,8 +214,8 @@ struct DayTimelineView: View {
                     onDelete: { withAnimation(.easeOut(duration: 0.2)) { store.remove(task.id) } },
                     onNudge: { mode, minutes in nudge(task, mode: mode, minutes: minutes) }
                 )
-                .frame(width: width, height: blockHeight)
-                .offset(x: blockX, y: rulerHeight + (laneHeight - blockHeight) / 2)
+                .frame(width: width, height: taskHeight)
+                .offset(x: blockX, y: rulerHeight + blockTop)
                 .zIndex(liftedID == task.id ? 1 : 0)
                 .animation(.easeOut(duration: 0.09), value: task.slot)
             }
