@@ -106,6 +106,26 @@ struct GhostButtonStyle: ButtonStyle {
     }
 }
 
+/// A small on/off pill, quieter than the buttons beside it: filled when on, outlined when off.
+struct ChipToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label
+                .labelStyle(.titleAndIcon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(configuration.isOn ? Theme.purple : Theme.muted)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 30)
+                .background(configuration.isOn ? Theme.purpleSoft : .clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(configuration.isOn ? .clear : Theme.lineStrong, lineWidth: 1.5))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(configuration.isOn ? "On" : "Off")
+    }
+}
+
 // MARK: - Card
 
 extension View {

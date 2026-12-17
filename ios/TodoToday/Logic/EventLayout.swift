@@ -3,23 +3,26 @@ import Foundation
 /// Arranges calendar events, which may overlap each other, so every title can be read:
 /// each overlapping event starts one title row lower than the one beneath it.
 enum EventLayout {
-    /// Keeps a very busy calendar from pushing the rest of the screen away.
-    static let maxRows = 4
+    /// Keeps a very busy calendar from squashing the tasks.
+    static let maxRows = 2
 
     struct Placed: Identifiable, Equatable {
         let event: CalendarEvent
         /// The part of the event inside the timeline's window.
         let slot: Slot
         let row: Int
+        /// Events in the same row, drawn earlier, that this one overlaps and may hide.
+        /// Only happens past `maxRows`, when events have to share a row.
+        let covered: [CalendarEvent]
 
         var id: String { event.id }
     }
 
-    /// The events in drawing order: lower rows sit on top of higher ones.
+    /// The events in drawing order: each row is drawn over the rows before it.
     /// Past `maxRows`, an event shares whichever row frees up soonest.
     static func place(_ events: [CalendarEvent], in window: Schedule.Window) -> [Placed] {
         var rowEnds: [Int] = []
-        var placed: [Placed] = []
+        var rows: [(event: CalendarEvent, slot: Slot, row: Int)] = []
 
         for event in events.sorted(by: { ($0.start, -$0.end, $0.id) < ($1.start, -$1.end, $1.id) }) {
             let start = max(event.start, window.lower)
@@ -37,8 +40,23 @@ enum EventLayout {
                 row = rowEnds.indices.min { rowEnds[$0] < rowEnds[$1] } ?? 0
             }
             rowEnds[row] = max(rowEnds[row], end)
-            placed.append(Placed(event: event, slot: Slot(start: start, duration: end - start), row: row))
+            rows.append((event, Slot(start: start, duration: end - start), row))
         }
-        return placed.sorted { ($0.row, $0.slot.start) < ($1.row, $1.slot.start) }
+
+        // Sorting by row is stable here because events were added in start order.
+        let ordered = rows.enumerated()
+            .sorted { ($0.element.row, $0.offset) < ($1.element.row, $1.offset) }
+            .map(\.element)
+
+        return ordered.enumerated().map { index, item in
+            let covered = ordered[..<index]
+                .filter { $0.row == item.row && overlaps($0.slot, item.slot) }
+                .map(\.event)
+            return Placed(event: item.event, slot: item.slot, row: item.row, covered: covered)
+        }
+    }
+
+    private static func overlaps(_ a: Slot, _ b: Slot) -> Bool {
+        a.start < b.start + b.duration && b.start < a.start + a.duration
     }
 }

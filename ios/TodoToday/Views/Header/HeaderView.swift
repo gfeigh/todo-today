@@ -104,26 +104,31 @@ private struct AlertsChip: View {
     }
 }
 
-/// Offers to show the calendar. Goes away once it's on, since the events speak for themselves.
+/// Offers to show the calendar and reminders. Goes away once they're on, since the events
+/// speak for themselves. If only one was allowed, the other isn't asked about again.
 private struct CalendarChip: View {
     @Environment(CalendarService.self) private var calendar
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        switch calendar.status {
-        case .unknown, .allowed, .restricted:
-            EmptyView()
-        case .notDetermined:
-            Button("Show calendar") {
-                Task { await calendar.requestAccess() }
-            }
-            .buttonStyle(ChipStyle(foreground: Theme.purple, background: Theme.purpleSoft))
-        case .denied:
+        if calendar.status == .notDetermined {
+            askButton("Show calendar")
+        } else if calendar.reminderStatus == .notDetermined {
+            // Calendar access was settled before reminders were shown.
+            askButton("Show reminders")
+        } else if calendar.status == .denied && calendar.reminderStatus == .denied {
             Button("Calendar off · Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
             .buttonStyle(ChipStyle(foreground: Theme.muted, background: Theme.surface2))
         }
+    }
+
+    private func askButton(_ title: String) -> some View {
+        Button(title) {
+            Task { await calendar.requestAccess() }
+        }
+        .buttonStyle(ChipStyle(foreground: Theme.purple, background: Theme.purpleSoft))
     }
 }
 

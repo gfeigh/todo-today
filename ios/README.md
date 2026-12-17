@@ -30,6 +30,15 @@ The SwiftUI version of Todo Today, for iPhone and iPad (iOS 18 or later).
   and they don't count as booked, appear in the checklist or send notifications. There's
   no login: the app sees the calendars synced to the device (Settings › Apps › Calendar ›
   Calendar Accounts). All-day, canceled and declined events are left out.
+  Tap an event to see the whole title and its time, for titles too long for the block.
+  Overlapping events stack up to 2 rows deep; past that they share a row, and a **+N** badge
+  shows how many are hidden underneath. Tapping it lists them all.
+- **Reminders** are asked for at the same time and shown the same way, as 30-minute blocks
+  starting at their due time. Only unfinished reminders with a due time are shown; ones due
+  on a day but not at a time are left out. If calendar access was already settled, the chip
+  reads **Show reminders** instead.
+- **The Calendar toggle** above the timeline hides events and reminders, or shows them again.
+  It doesn't change any permissions, and the choice is remembered.
 - **The timeline** covers the next 24 hours, plus the last 12 so overdue tasks stay in view.
   Tasks can be scheduled any time in that window, including past midnight.
 - **Tasks are removed** 12 hours after they end, done or not. This is checked when the app opens.
@@ -44,14 +53,14 @@ ios/
     │   └── TodoTodayApp.swift       Entry point; creates the store and notification scheduler
     ├── Model/
     │   ├── TodoTask.swift           A task: name, start, duration, done
-    │   ├── CalendarEvent.swift      A read-only event from the user's calendar
+    │   ├── CalendarEvent.swift      A read-only event or reminder from the user's calendars
     │   └── DayStore.swift           The tasks, saving, and removing expired tasks
     ├── Logic/                       Plain Swift, no UI
     │   ├── EventLayout.swift        Title rows for overlapping calendar events
     │   ├── Schedule.swift           Overlap checks, finding free slots, drag rules
     │   └── TimeFormat.swift         Time helpers (minutes since 1970) and labels
     ├── Services/
-    │   ├── CalendarService.swift    Reads events from the device's calendars
+    │   ├── CalendarService.swift    Reads events and reminders from the device
     │   └── NotificationScheduler.swift   Schedules an alert for each task start
     ├── Theme/
     │   └── Theme.swift              Colors (light + dark), fonts, button styles
