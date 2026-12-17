@@ -12,6 +12,9 @@ struct DayTimelineView: View {
     @Environment(CalendarService.self) private var calendar
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    /// Hides calendar events and reminders without touching permissions. Remembered across launches.
+    @AppStorage("showCalendarItems") private var showCalendarItems = true
+
     @State private var position = ScrollPosition(edge: .leading)
     @State private var scrollX: CGFloat = 0
     @State private var viewportWidth: CGFloat = 0
@@ -160,12 +163,25 @@ struct DayTimelineView: View {
                 .accessibilityLabel("Jump to now")
             Button(store.planned ? "Update plan" : "Plan my Day!", action: onPlan)
                 .buttonStyle(CTAButtonStyle())
+            calendarToggle
+        }
+    }
+
+    /// Only offered once there's something to hide.
+    @ViewBuilder
+    private var calendarToggle: some View {
+        if calendar.status == .allowed || calendar.reminderStatus == .allowed {
+            Toggle(isOn: $showCalendarItems) {
+                Label("Calendar", systemImage: showCalendarItems ? "eye" : "eye.slash")
+            }
+            .toggleStyle(ChipToggleStyle())
+            .accessibilityLabel("Show calendar events and reminders")
         }
     }
 
     private var track: some View {
         let nowX = x(nowMinutes)
-        let events = EventLayout.place(calendar.events, in: window)
+        let events = EventLayout.place(showCalendarItems ? calendar.timelineItems : [], in: window)
         // Event titles go above the tasks. When they need more than the usual gap, tasks
         // get shorter, so the timeline never takes space from the plan above it.
         let titlesHeight = CGFloat((events.map(\.row).max() ?? -1) + 1) * EventBlockView.titleHeight
@@ -184,7 +200,7 @@ struct DayTimelineView: View {
             // Declared before the tasks so they always sit underneath.
             ForEach(events) { placed in
                 let top = CGFloat(placed.row) * EventBlockView.titleHeight
-                EventBlockView(event: placed.event, now: now)
+                EventBlockView(event: placed.event, covered: placed.covered, now: now)
                     .frame(width: CGFloat(placed.slot.duration) / 60 * hourWidth, height: laneHeight - top)
                     .offset(x: x(placed.slot.start), y: rulerHeight + top)
             }
@@ -194,7 +210,10 @@ struct DayTimelineView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
                     .fixedSize()
-                    .offset(x: min(nowX + 16, contentWidth - 200), y: rulerHeight + blockTop + taskHeight / 2 - 10)
+                    // Lets taps reach the event underneath.
+                    .allowsHitTesting(false)
+                    // Centered in the lane, not the task area, so it stays put when events come and go.
+                    .offset(x: min(nowX + 16, contentWidth - 200), y: rulerHeight + laneHeight / 2 - 10)
             }
 
             ForEach(store.tasks) { task in
